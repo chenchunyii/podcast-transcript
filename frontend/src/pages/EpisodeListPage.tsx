@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from 'react-router'
 import { fetchEpisodes } from '../api/client'
 import { useAsync } from '../hooks/useAsync'
-import { formatDuration, formatTaipeiDate } from '../lib/time'
+import { formatEpisodeMeta } from '../lib/time'
 
 const PAGE_SIZE = 20
 
@@ -30,7 +30,7 @@ export function EpisodeListPage() {
               <span className="ep-no">{ep.episodeNumber != null ? `EP${ep.episodeNumber}` : '—'}</span>
               <span className="title">{ep.title}</span>
               <span className="meta">
-                {formatTaipeiDate(ep.pubDate)} · {formatDuration(ep.durationSec)}
+                {formatEpisodeMeta(ep.pubDate, ep.durationSec)}
                 {!ep.hasTranscript && ' · 尚無逐字稿'}
               </span>
             </Link>

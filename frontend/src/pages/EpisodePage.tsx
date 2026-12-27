@@ -5,7 +5,7 @@ import type { EpisodeDetail, Segment } from '../api/types'
 import { Transcript } from '../components/Transcript'
 import { useActiveSegment } from '../hooks/useActiveSegment'
 import { useAsync } from '../hooks/useAsync'
-import { formatDuration, formatTaipeiDate } from '../lib/time'
+import { formatEpisodeMeta } from '../lib/time'
 
 export function EpisodePage() {
   const id = Number(useParams().id)
@@ -29,13 +29,22 @@ function NotFound() {
   )
 }
 
+/** 音檔和逐字稿各自獨立到位，組合起來有四種狀況；兩者都有時不需要提示，回傳 null */
+function pendingNotice(hasAudio: boolean, hasTranscript: boolean): string | null {
+  if (hasAudio && hasTranscript) return null
+  if (hasTranscript) return '音檔尚未上架'
+  if (hasAudio) return '逐字稿處理中'
+  return '處理中'
+}
+
 /**
  * 集數頁的「狀態擁有者」：持有 <audio> 的 ref，
  * 把「目前段落」往下傳給 Transcript，並提供 onSeek 讓 Transcript 回報點擊。
  */
 function EpisodeView({ episode }: { episode: EpisodeDetail }) {
   const audioRef = useRef<HTMLAudioElement>(null)
-  const { segments, offsetMs } = episode
+  const { segments, offsetMs, audioUrl, hasTranscript } = episode
+  const notice = pendingNotice(audioUrl != null, hasTranscript)
   const activeIndex = useActiveSegment(audioRef, segments, offsetMs)
 
   useEffect(() => {
@@ -63,12 +72,16 @@ function EpisodeView({ episode }: { episode: EpisodeDetail }) {
         {/* RSS 標題本身已含「EP360」，這裡不再另外顯示集數 */}
         <h1>{episode.title}</h1>
         <p className="meta">
-          {formatTaipeiDate(episode.pubDate)} · {formatDuration(episode.durationSec)}
+          {formatEpisodeMeta(episode.pubDate, episode.durationSec)}
         </p>
         {/* preload="metadata"：只先抓長度等資訊，不預先下載整個音檔，省流量 */}
-        <audio ref={audioRef} src={episode.audioUrl} controls preload="metadata" />
+        {audioUrl != null && <audio ref={audioRef} src={audioUrl} controls preload="metadata" />}
+        {notice && <p className="notice">{notice}</p>}
       </header>
-      <Transcript segments={segments} activeIndex={activeIndex} onSeek={seek} />
+      {hasTranscript && (
+        // 沒有音檔就不給 onSeek，時間戳會變成純文字，不會出現按了沒反應的按鈕
+        <Transcript segments={segments} activeIndex={activeIndex} onSeek={audioUrl != null ? seek : undefined} />
+      )}
     </article>
   )
 }

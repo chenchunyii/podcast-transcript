@@ -14,7 +14,7 @@ npm run lint
 
 - In `dev` mode, Vite proxies `/api` to the backend, mimicking the same-origin proxy nginx does in production, so the backend needs no CORS.
 - In `dev:mock` mode, `src/api/mock.ts` produces 47 fake episodes plus a 5-minute silent WAV generated in the browser, so seeking and highlighting work offline.
-  - The mock deliberately includes the edge cases: episodes with no episode number, no transcript, gaps between segments, and a 404.
+  - The mock deliberately includes the edge cases: episodes with no episode number, no transcript (#42), no audio (#45), neither (#35), gaps between segments, and a 404.
   - It is loaded with a dynamic import, so it is not bundled into the production build.
 
 ## Architecture

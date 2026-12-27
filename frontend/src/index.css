@@ -155,6 +155,11 @@ main {
   font-size: 0.875rem;
 }
 
+.player .notice {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+}
+
 .player audio {
   width: 100%;
   display: block;
@@ -192,7 +197,11 @@ main {
   text-align: left;
 }
 
-.segment .ts:hover {
+.segment span.ts {
+  color: var(--muted);
+}
+
+.segment button.ts:hover {
   text-decoration: underline;
 }
 
