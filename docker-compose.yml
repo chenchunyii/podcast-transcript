@@ -2,7 +2,60 @@
 name: podcast
 
 services:
+  worker:
+    build:
+      context: .
+      dockerfile: src/Podcast.Worker/Dockerfile
+    restart: unless-stopped
+    init: true
+    environment:
+      ConnectionStrings__Podcast: "Server=mysql;Port=3306;Database=podcast;User ID=${MYSQL_USER};Password=${MYSQL_PASSWORD}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      dockerfile: src/Podcast.Api/Dockerfile
+    restart: unless-stopped
+    environment:
+      ConnectionStrings__Podcast: "Server=mysql;Port=3306;Database=podcast;User ID=${MYSQL_USER};Password=${MYSQL_PASSWORD}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  nginx:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - api
+
+  migrator:
+    build:
+      context: .
+      dockerfile: Dockerfile.migrator
+    profiles: ["migrate"]
+    environment:
+      ConnectionStrings__Podcast: "Server=mysql;Port=3306;Database=podcast;User ID=${MYSQL_USER};Password=${MYSQL_PASSWORD}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
   mysql:
+    command:
+      - --innodb-buffer-pool-size=256M
+      - --temptable-max-ram=64M
+    mem_limit: 2g
+    cpus: 2
+    stop_grace_period: 1m
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
     # 8.4 是 LTS 系列；只鎖到 minor，pull 時會拿到 8.4.x 的安全性修補
     image: mysql:8.4
     restart: unless-stopped
@@ -25,7 +78,11 @@ services:
     healthcheck:
       # 用 -h 127.0.0.1 走 TCP：初始化期間的暫時 server 是 skip-networking，
       # 所以這段期間 ping 不會成功，避免 api / migrator 在初始化還沒結束時就開始連線
-      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h 127.0.0.1 -uroot --silent"]
+      test:
+        [
+          "CMD-SHELL",
+          'MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" mysqladmin ping -h 127.0.0.1 -uroot --silent',
+        ]
       interval: 10s
       timeout: 5s
       retries: 10

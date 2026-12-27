@@ -6,9 +6,10 @@ using Podcast.Worker.YtDlp;
 
 HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
 
-string connStr = builder.Configuration.GetConnectionString("PodcastDev")
+const string connectionName = "Podcast";
+string connStr = builder.Configuration.GetConnectionString(connectionName)
     ?? throw new InvalidOperationException(
-       "找不到連線字串 PodcastDev，請確認 DOTNET_ENVIRONMENT=Development 且 User Secrets 已設定。");
+       $"找不到連線字串 {connectionName}。開發時請設定 User Secrets（環境需為 Development），部署時請設定環境變數 ConnectionStrings__{connectionName}。");
 
 builder.Services.AddPodcastData(connStr);
 builder.Services.AddHttpClient(RssSyncJob.HttpClientName, static client =>
