@@ -7,7 +7,8 @@ export interface EpisodeSummary {
   title: string
   /** UTC 時間的 ISO 8601 字串 */
   pubDate: string
-  durationSec: number
+  /** 秒。RSS 還沒到時為 null */
+  durationSec: number | null
   /** 是否有逐字稿可看 */
   hasTranscript: boolean
 }
@@ -20,7 +21,8 @@ export interface Segment {
 }
 
 export interface EpisodeDetail extends EpisodeSummary {
-  audioUrl: string
+  /** null 表示音檔尚未上架 */
+  audioUrl: string | null
   /** 字幕與音檔的時間差（毫秒），跳播與高亮時都要算進去 */
   offsetMs: number
   /** 依 startMs 由小到大排序 */

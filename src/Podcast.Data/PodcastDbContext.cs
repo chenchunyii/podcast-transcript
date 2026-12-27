@@ -35,5 +35,9 @@ namespace Podcast.Data
                     .OnDelete(DeleteBehavior.Cascade);
             });
         }
+        protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+        {
+            _ = configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+        }
     }
 }

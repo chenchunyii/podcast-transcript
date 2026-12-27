@@ -8,6 +8,9 @@ const SEGMENT_MS = 3000
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
+// 偶爾模擬「RSS 還沒到」：沒有音檔，也沒有長度。#45 沒音檔、#42 沒逐字稿、#35 兩者都沒有
+const hasAudio = (id: number) => id % 5 !== 0
+
 function summary(id: number): EpisodeSummary {
   const n = TOTAL - id + 1 // id 越大越新
   const pub = new Date(Date.UTC(2026, 11, 13, 22, 0, 0) - (TOTAL - id) * 3.5 * 86400_000)
@@ -16,7 +19,7 @@ function summary(id: number): EpisodeSummary {
     episodeNumber: n % 9 === 0 ? null : 320 + id, // 偶爾模擬「標題解析不到集數」
     title: n % 9 === 0 ? `特別企劃：年度回顧（假資料 #${id}）` : `EP${320 + id} 假資料標題，用來測試列表排版與長標題換行的效果`,
     pubDate: pub.toISOString(),
-    durationSec: 3000 + ((id * 137) % 2400),
+    durationSec: hasAudio(id) ? 3000 + ((id * 137) % 2400) : null,
     hasTranscript: id % 7 !== 0, // 偶爾模擬「沒有逐字稿」
   }
 }
@@ -64,8 +67,8 @@ export async function mockEpisode(id: number): Promise<EpisodeDetail> {
   const count = summary(id).hasTranscript ? (MOCK_AUDIO_SEC * 1000) / SEGMENT_MS : 0
   return {
     ...summary(id),
-    durationSec: MOCK_AUDIO_SEC,
-    audioUrl: silentWavUrl(),
+    durationSec: hasAudio(id) ? MOCK_AUDIO_SEC : null,
+    audioUrl: hasAudio(id) ? silentWavUrl() : null,
     offsetMs: 0,
     segments: Array.from({ length: count }, (_, i) => ({
       id: i + 1,

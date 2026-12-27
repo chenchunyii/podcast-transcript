@@ -23,6 +23,12 @@ export function formatTaipeiDate(iso: string): string {
   return dateFmt.format(parseUtc(iso))
 }
 
+/** 「2026/12/14 · 42 分」；RSS 還沒到、沒有長度時只顯示日期 */
+export function formatEpisodeMeta(pubDate: string, durationSec: number | null): string {
+  const date = formatTaipeiDate(pubDate)
+  return durationSec == null ? date : `${date} · ${formatDuration(durationSec)}`
+}
+
 /** 毫秒 → 1:02:03 或 02:03 */
 export function formatClock(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000))

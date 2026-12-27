@@ -5,7 +5,8 @@ import { formatClock } from '../lib/time'
 interface Props {
   segments: Segment[]
   activeIndex: number
-  onSeek: (segment: Segment) => void
+  /** 沒有音檔時不傳，時間戳只顯示、不能點 */
+  onSeek?: (segment: Segment) => void
 }
 
 /**
@@ -21,7 +22,7 @@ export function Transcript({ segments, activeIndex, onSeek }: Props) {
   const handleSeek = useCallback(
     (seg: Segment) => {
       setFollow(true)
-      onSeek(seg)
+      onSeek?.(seg)
     },
     [onSeek],
   )
@@ -71,7 +72,7 @@ export function Transcript({ segments, activeIndex, onSeek }: Props) {
             index={i}
             segment={s}
             active={i === activeIndex}
-            onSeek={handleSeek}
+            onSeek={onSeek ? handleSeek : undefined}
           />
         ))}
       </ol>
@@ -88,7 +89,7 @@ interface RowProps {
   index: number
   segment: Segment
   active: boolean
-  onSeek: (segment: Segment) => void
+  onSeek?: (segment: Segment) => void
 }
 
 /**
@@ -98,9 +99,13 @@ interface RowProps {
 const SegmentRow = memo(function SegmentRow({ index, segment, active, onSeek }: RowProps) {
   return (
     <li data-index={index} className={active ? 'segment active' : 'segment'} aria-current={active || undefined}>
-      <button type="button" className="ts" onClick={() => onSeek(segment)} title="從這裡播放">
-        {formatClock(segment.startMs)}
-      </button>
+      {onSeek ? (
+        <button type="button" className="ts" onClick={() => onSeek(segment)} title="從這裡播放">
+          {formatClock(segment.startMs)}
+        </button>
+      ) : (
+        <span className="ts">{formatClock(segment.startMs)}</span>
+      )}
       <span className="text">{segment.text}</span>
     </li>
   )
