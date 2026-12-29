@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Podcast.Data;
 using Podcast.Data.Entities;
 using Podcast.Data.Enums;
+using Podcast.Worker.Notifications;
 using Podcast.Worker.Subtitles;
 using Podcast.Worker.YtDlp;
 
@@ -16,7 +17,8 @@ namespace Podcast.Worker.Jobs
         YtDlpClient ytDlp,
         TranscriptWriter writer,
         TimeProvider timeProvider,
-        ILogger<SubtitleFetchJob> logger) : BackgroundService
+        ILogger<SubtitleFetchJob> logger,
+        TelegramNotifier telegramNotifier) : BackgroundService
     {
         private const int MaxAttempts = 5;
 
@@ -171,7 +173,8 @@ namespace Podcast.Worker.Jobs
             episode.SubtitleAttempts++;
             episode.SubtitleError = error.Length > MaxErrorLength ? error[..MaxErrorLength] : error;
 
-            if (episode.SubtitleAttempts >= MaxAttempts)
+            bool becameFailed = episode.SubtitleAttempts >= MaxAttempts;
+            if (becameFailed)
             {
                 episode.SubtitleStatus = SubtitleStatus.Failed;
                 episode.SubtitleUpdatedAt = timeProvider.GetUtcNow().UtcDateTime;
@@ -179,6 +182,17 @@ namespace Podcast.Worker.Jobs
             }
 
             _ = await db.SaveChangesAsync(ct);
+
+            if (becameFailed)
+            {
+                string message = $"""
+                    ❌ 字幕抓取失敗達 {MaxAttempts} 次，需要人工處理
+                    {episode.Title}（id: {episode.Id}）
+                    https://www.youtube.com/watch?v={episode.YoutubeId}
+                    原因：{episode.SubtitleError}
+                    """;
+                await telegramNotifier.SendAsync(message, ct);
+            }
         }
 
         /// <summary>重新讀取集數；處理期間狀態已被改掉（例如人工修改）時回傳 null，不去覆蓋。</summary>

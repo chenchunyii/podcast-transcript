@@ -1,6 +1,7 @@
 using System.Net;
 using Podcast.Data;
 using Podcast.Worker.Jobs;
+using Podcast.Worker.Notifications;
 using Podcast.Worker.Subtitles;
 using Podcast.Worker.YtDlp;
 
@@ -22,8 +23,16 @@ builder.Services.AddHttpClient(RssSyncJob.HttpClientName, static client =>
     AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate
 });
 
+builder.Services.AddHttpClient(TelegramNotifier.HttpClientName, static client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(10);
+})
+.RemoveAllLoggers();
+
+builder.Services.AddSingleton<TelegramNotifier>();
 builder.Services.AddSingleton<YtDlpClient>();
 builder.Services.AddSingleton<TranscriptWriter>();
+
 builder.Services.AddHostedService<YouTubeSyncJob>();
 builder.Services.AddHostedService<RssSyncJob>();
 builder.Services.AddHostedService<SubtitleFetchJob>();
