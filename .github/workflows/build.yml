@@ -1,0 +1,52 @@
+name: Build images
+
+on:
+  push:
+    branches: [main]
+  # 手動重跑：worker 的 image 會在 build 時抓最新版 yt-dlp，不用改程式就能更新
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    # workflow_dispatch 可以選任何分支，限制 main 才不會把未合併的程式推成 latest
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        include:
+          - name: worker
+            dockerfile: src/Podcast.Worker/Dockerfile
+          - name: api
+            dockerfile: src/Podcast.Api/Dockerfile
+          - name: nginx
+            dockerfile: nginx/Dockerfile
+          - name: migrator
+            dockerfile: Dockerfile.migrator
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/metadata-action@v6
+        id: meta
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/podcast-${{ matrix.name }}
+          # SHA 用完整 40 字元、不加前綴，可以直接填進 IMAGE_TAG 退版
+          tags: |
+            type=raw,value=latest
+            type=sha,format=long,prefix=
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
