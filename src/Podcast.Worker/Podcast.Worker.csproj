@@ -4,7 +4,6 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <!-- 沿用 worker_test 的 UserSecretsId，既有的 PodcastDev 連線字串不用重設 -->
     <UserSecretsId>dotnet-worker_test-b1c49eb1-9f64-4a29-a35b-4183c07b87c1</UserSecretsId>
   </PropertyGroup>
 
