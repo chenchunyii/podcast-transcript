@@ -482,5 +482,8 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 
+# Kate 暫存檔（編輯 .env 時可能含密碼）
+*.kate-swp
+
 # 舊的練習專案（內容整理進 src/ 後再處理）
 backend/
