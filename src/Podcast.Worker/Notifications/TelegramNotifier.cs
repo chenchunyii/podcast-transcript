@@ -33,7 +33,9 @@ namespace Podcast.Worker.Notifications
                 {
                     string body = await response.Content.ReadAsStringAsync(ct);
                     logger.LogError("Telegram 回應 {StatusCode}：{Body}", (int)response.StatusCode, body);
+                    return;
                 }
+                logger.LogInformation("Telegram 通知已送出");
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
