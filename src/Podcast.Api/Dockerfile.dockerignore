@@ -1,0 +1,8 @@
+# 只影響這個 Dockerfile 的 build context（BuildKit 優先使用同名的 .dockerignore）。
+# 排除本機的 bin / obj：裡面有 5420 的絕對路徑，帶進容器會干擾還原與建置。
+*
+!src/Podcast.Data/
+!src/Podcast.Services/
+!src/Podcast.Api/
+**/bin
+**/obj

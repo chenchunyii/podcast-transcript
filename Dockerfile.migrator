@@ -1,0 +1,37 @@
+# syntax=docker/dockerfile:1
+# 套用 EF Core migration 的一次性容器，跑完就結束。
+# Build context 是 repo 根目錄：
+#   docker build -f Dockerfile.migrator -t podcast-migrator .
+# 執行時必須提供環境變數 ConnectionStrings__Podcast
+
+# ---- 階段 1：產生 migration bundle ----
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /repo
+
+# 先只複製還原需要的檔案：程式碼改了但套件沒變時，這幾層會用快取
+COPY .config/dotnet-tools.json .config/
+COPY src/Podcast.Data/Podcast.Data.csproj src/Podcast.Data/
+COPY src/Podcast.Worker/Podcast.Worker.csproj src/Podcast.Worker/
+RUN dotnet tool restore
+RUN dotnet restore src/Podcast.Worker/Podcast.Worker.csproj -r linux-x64
+
+COPY src/Podcast.Data/ src/Podcast.Data/
+COPY src/Podcast.Worker/ src/Podcast.Worker/
+
+# dotnet ef 會執行 startup project 的 Program.cs 來取得 DbContext，沒有連線字串會丟例外。
+# 這裡給假的值，產生 bundle 時不會真的連線；只對這個 RUN 有效，不會留在最終 image。
+RUN ConnectionStrings__Podcast="Server=build-only;Database=podcast" \
+    dotnet ef migrations bundle \
+        -p src/Podcast.Data \
+        -s src/Podcast.Worker \
+        --configuration Release \
+        --self-contained -r linux-x64 \
+        -o /out/efbundle
+
+# ---- 階段 2：bundle 已包含 .NET runtime，只需要系統相依套件 ----
+FROM mcr.microsoft.com/dotnet/runtime-deps:10.0
+WORKDIR /app
+COPY --from=build /out/efbundle ./
+# 官方 image 內建的非 root 使用者
+USER $APP_UID
+ENTRYPOINT ["./efbundle"]
