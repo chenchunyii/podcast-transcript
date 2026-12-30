@@ -124,6 +124,70 @@ namespace Podcast.Data.Migrations
                     b.ToTable("episodes", (string)null);
                 });
 
+            modelBuilder.Entity("Podcast.Data.Entities.EpisodeSummary", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int")
+                        .HasColumnName("attempts");
+
+                    b.Property<string>("Content")
+                        .HasColumnType("longtext")
+                        .HasColumnName("content");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at");
+
+                    b.Property<long>("EpisodeId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("episode_id");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("error");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("model");
+
+                    b.Property<DateTime?>("NotifiedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("notified_at");
+
+                    b.Property<int>("PromptVersion")
+                        .HasColumnType("int")
+                        .HasColumnName("prompt_version");
+
+                    b.Property<string>("SummaryStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("summary_status");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_episode_summaries");
+
+                    b.HasIndex("EpisodeId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_episode_summaries_episode_id");
+
+                    b.ToTable("episode_summaries", (string)null);
+                });
+
             modelBuilder.Entity("Podcast.Data.Entities.Segment", b =>
                 {
                     b.Property<long>("Id")
@@ -162,6 +226,16 @@ namespace Podcast.Data.Migrations
                         .HasDatabaseName("ix_segments_episode_id");
 
                     b.ToTable("segments", (string)null);
+                });
+
+            modelBuilder.Entity("Podcast.Data.Entities.EpisodeSummary", b =>
+                {
+                    b.HasOne("Podcast.Data.Entities.Episode", null)
+                        .WithOne()
+                        .HasForeignKey("Podcast.Data.Entities.EpisodeSummary", "EpisodeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_episode_summaries_episodes_episode_id");
                 });
 
             modelBuilder.Entity("Podcast.Data.Entities.Segment", b =>
