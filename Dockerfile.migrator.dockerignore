@@ -3,6 +3,7 @@
 *
 !.config/dotnet-tools.json
 !src/Podcast.Data/
+!src/Podcast.Services/
 !src/Podcast.Worker/
 **/bin
 **/obj
