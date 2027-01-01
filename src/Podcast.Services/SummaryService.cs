@@ -192,5 +192,36 @@ namespace Podcast.Services
                 .Select(e => e.Id)
                 .ToListAsync(ct);
         }
+
+        /// <summary>
+        /// 取得通知要用的集數標題、時間偏移與摘要。還沒有成功的摘要時回傳 null。
+        /// </summary>
+        public async Task<SummaryNotificationDto?> GetNotificationAsync(long episodeId, CancellationToken ct)
+        {
+            var row = await (
+                from s in _db.EpisodeSummaries
+                join e in _db.Episodes on s.EpisodeId equals e.Id
+                where s.EpisodeId == episodeId
+                    && s.SummaryStatus == SummaryStatus.Success
+                    && s.Content != null
+                select new { e.Title, e.OffsetMs, s.Content })
+                .SingleOrDefaultAsync(ct);
+
+            if (row is null)
+            {
+                return null;
+            }
+
+            // content 是 BuildContent 產生的，解析失敗代表資料或程式有問題，直接讓例外往外傳
+            StoredSummaryDto summary = JsonSerializer.Deserialize<StoredSummaryDto>(row.Content, ContentJsonOptions)
+                ?? throw new InvalidOperationException($"集數 {episodeId} 的摘要 content 是 null");
+
+            return new SummaryNotificationDto
+            {
+                Title = row.Title,
+                OffsetMs = row.OffsetMs,
+                Summary = summary
+            };
+        }
     }
 }

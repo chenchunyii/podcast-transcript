@@ -54,7 +54,18 @@ namespace Podcast.Worker.Jobs
                                 id, content, result.Model, SummaryPrompt.Version, ct);
                             logger.LogInformation("集數 {Id} 摘要完成", id);
 
-                            await telegramNotifier.SendAsync(content, ct);
+                            SummaryNotificationDto? notification = await summaryService.GetNotificationAsync(id, ct);
+                            if (notification is null)
+                            {
+                                logger.LogWarning("集數 {Id} 找不到剛存檔的摘要，不送通知", id);
+                                continue;
+                            }
+
+                            // 依序送出，訊息順序才不會亂
+                            foreach (string message in SummaryMessageFormatter.Format(notification))
+                            {
+                                await telegramNotifier.SendAsync(message, ct);
+                            }
                         }
                         catch (SummaryContentException ex)
                         {
