@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -45,7 +46,10 @@ namespace Podcast.Services
             if (!response.IsSuccessStatusCode)
             {
                 throw new GeminiUnavailableException(
-                    $"Gemini 回應 HTTP {(int)response.StatusCode}：{Truncate(responseBody)}");
+                    $"Gemini 回應 HTTP {(int)response.StatusCode}：{Truncate(responseBody)}")
+                {
+                    IsTransient = IsTransientStatus(response.StatusCode)
+                };
             }
 
             return DeserializeInteraction(responseBody);
@@ -90,7 +94,17 @@ namespace Podcast.Services
                 }
 
                 await Task.Delay(PollInterval, ct);
-                interaction = await RequestAsync(HttpMethod.Get, $"interactions/{id}", null, ct);
+
+                try
+                {
+                    interaction = await RequestAsync(HttpMethod.Get, $"interactions/{id}", null, ct);
+                }
+                catch (GeminiUnavailableException ex) when (ex.IsTransient)
+                {
+                    // Gemini 可能還在背景執行，重新 POST 會浪費額度。
+                    // interaction 仍是 in_progress，下一圈會用同一個 id 再查，直到超過 MaxWait
+                    logger.LogWarning(ex, "查詢 Gemini interaction {InteractionId} 失敗，稍後再查", id);
+                }
             }
 
             return ParseResult(interaction, model);
@@ -160,14 +174,17 @@ namespace Podcast.Services
             }
             catch (HttpRequestException ex)
             {
-                throw new GeminiUnavailableException("無法連線到 Gemini", ex);
+                throw new GeminiUnavailableException("無法連線到 Gemini", ex) { IsTransient = true };
             }
             // 逾時和 Worker 關閉都會丟 OperationCanceledException，ct 沒有被取消才是逾時
             catch (OperationCanceledException ex) when (!ct.IsCancellationRequested)
             {
-                throw new GeminiUnavailableException("Gemini 請求逾時", ex);
+                throw new GeminiUnavailableException("Gemini 請求逾時", ex) { IsTransient = true };
             }
         }
+
+        private static bool IsTransientStatus(HttpStatusCode statusCode) =>
+            (int)statusCode is >= 500 or 408 or 429;
 
         private static string Truncate(string text) =>
             text.Length > MaxErrorBodyLength ? text[..MaxErrorBodyLength] : text;
