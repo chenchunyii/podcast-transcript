@@ -12,11 +12,14 @@ WORKDIR /repo
 COPY .config/dotnet-tools.json .config/
 COPY src/Podcast.Data/Podcast.Data.csproj src/Podcast.Data/
 COPY src/Podcast.Worker/Podcast.Worker.csproj src/Podcast.Worker/
+COPY src/Podcast.Services/Podcast.Services.csproj src/Podcast.Services/
+
 RUN dotnet tool restore
 RUN dotnet restore src/Podcast.Worker/Podcast.Worker.csproj -r linux-x64
 
 COPY src/Podcast.Data/ src/Podcast.Data/
 COPY src/Podcast.Worker/ src/Podcast.Worker/
+COPY src/Podcast.Services/ src/Podcast.Services/
 
 # dotnet ef 會執行 startup project 的 Program.cs 來取得 DbContext，沒有連線字串會丟例外。
 # 這裡給假的值，產生 bundle 時不會真的連線；只對這個 RUN 有效，不會留在最終 image。
