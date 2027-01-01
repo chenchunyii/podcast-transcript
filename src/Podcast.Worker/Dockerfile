@@ -10,10 +10,12 @@ WORKDIR /repo
 # 先只複製 .csproj 再 restore：程式碼改了但套件沒變時，這一層會用快取
 COPY src/Podcast.Data/Podcast.Data.csproj src/Podcast.Data/
 COPY src/Podcast.Worker/Podcast.Worker.csproj src/Podcast.Worker/
+COPY src/Podcast.Services/Podcast.Services.csproj src/Podcast.Services/
 RUN dotnet restore src/Podcast.Worker/Podcast.Worker.csproj
 
 COPY src/Podcast.Data/ src/Podcast.Data/
 COPY src/Podcast.Worker/ src/Podcast.Worker/
+COPY src/Podcast.Services/ src/Podcast.Services/
 
 # UseAppHost=false：用 dotnet Podcast.Worker.dll 啟動，不需要另外產生原生執行檔
 RUN dotnet publish src/Podcast.Worker/Podcast.Worker.csproj \
