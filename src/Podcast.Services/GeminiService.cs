@@ -19,7 +19,7 @@ namespace Podcast.Services
         private const string ApiRevision = "2026-05-20";
         private const int MaxErrorBodyLength = 500;
         private static readonly TimeSpan PollInterval = TimeSpan.FromMinutes(1);
-        private static readonly TimeSpan MaxWait = TimeSpan.FromMinutes(10);
+        private static readonly TimeSpan MaxWait = TimeSpan.FromMinutes(20);
 
         // 送出和解析共用；schema 是 JsonNode，裡面的欄位名稱不會被轉換
         private static readonly JsonSerializerOptions JsonOptions = new()
