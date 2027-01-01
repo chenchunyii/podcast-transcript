@@ -7,10 +7,23 @@ namespace Podcast.Data
     {
         public DbSet<Episode> Episodes => Set<Episode>();
         public DbSet<Segment> Segments => Set<Segment>();
+        public DbSet<EpisodeSummary> EpisodeSummaries => Set<EpisodeSummary>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            _ = modelBuilder.Entity<EpisodeSummary>(static e =>
+            {
+                _ = e.HasOne<Episode>()
+                    .WithOne()
+                    .HasForeignKey<EpisodeSummary>(static x => x.EpisodeId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                _ = e.Property(static x => x.SummaryStatus)
+                    .HasConversion<string>()
+                    .HasMaxLength(20);
+            });
 
             _ = modelBuilder.Entity<Episode>(static e =>
             {

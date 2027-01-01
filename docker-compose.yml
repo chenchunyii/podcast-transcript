@@ -13,6 +13,7 @@ services:
       ConnectionStrings__Podcast: "Server=mysql;Port=3306;Database=podcast;User ID=${MYSQL_USER};Password=${MYSQL_PASSWORD}"
       Telegram__BotToken: ${TELEGRAM_BOT_TOKEN:?請在 .env 設定 TELEGRAM_BOT_TOKEN}
       Telegram__ChatId: ${TELEGRAM_CHAT_ID:?請在 .env 設定 TELEGRAM_CHAT_ID}
+      Gemini__ApiKey: ${GEMINI_API_KEY:?請在 .env 設定 GEMINI_API_KEY}
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "3" }

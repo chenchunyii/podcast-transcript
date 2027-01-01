@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Podcast.Data\Podcast.Data.csproj" />
+    <ProjectReference Include="..\Podcast.Services\Podcast.Services.csproj" />
   </ItemGroup>
 
 </Project>
