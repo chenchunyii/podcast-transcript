@@ -154,6 +154,10 @@ namespace Podcast.Data.Migrations
                         .HasColumnType("varchar(1000)")
                         .HasColumnName("error");
 
+                    b.Property<int?>("InputTokens")
+                        .HasColumnType("int")
+                        .HasColumnName("input_tokens");
+
                     b.Property<string>("Model")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -164,6 +168,10 @@ namespace Podcast.Data.Migrations
                         .HasColumnType("datetime(6)")
                         .HasColumnName("notified_at");
 
+                    b.Property<int?>("OutputTokens")
+                        .HasColumnType("int")
+                        .HasColumnName("output_tokens");
+
                     b.Property<int>("PromptVersion")
                         .HasColumnType("int")
                         .HasColumnName("prompt_version");
@@ -173,6 +181,10 @@ namespace Podcast.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("varchar(20)")
                         .HasColumnName("summary_status");
+
+                    b.Property<int?>("ThoughtTokens")
+                        .HasColumnType("int")
+                        .HasColumnName("thought_tokens");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime(6)")

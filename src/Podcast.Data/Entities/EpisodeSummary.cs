@@ -19,5 +19,8 @@ namespace Podcast.Data.Entities
         public DateTime? NotifiedAt { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
+        public int? InputTokens { get; set; }
+        public int? OutputTokens { get; set; }
+        public int? ThoughtTokens { get; set; }
     }
 }

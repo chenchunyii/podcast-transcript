@@ -6,6 +6,7 @@ using Podcast.Data.Entities;
 using Podcast.Data.Enums;
 using Podcast.Services.Dtos;
 using Podcast.Services.Exceptions;
+using Podcast.Services.Responses;
 
 namespace Podcast.Services
 {
@@ -32,7 +33,7 @@ namespace Podcast.Services
         public async Task SaveSuccessAsync(
             long episodeId,
             string content,
-            string model,
+            GeminiResult result,
             int promptVersion,
             CancellationToken ct)
         {
@@ -47,8 +48,11 @@ namespace Podcast.Services
 
             summary.SummaryStatus = SummaryStatus.Success;
             summary.Content = content;
-            summary.Model = model;
+            summary.Model = result.Model;
             summary.PromptVersion = promptVersion;
+            summary.InputTokens = result.InputTokens;
+            summary.OutputTokens = result.OutputTokens;
+            summary.ThoughtTokens = result.ThoughtTokens;
             summary.Error = null;
 
             await _db.SaveChangesAsync(ct);

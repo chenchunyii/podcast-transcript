@@ -51,7 +51,7 @@ namespace Podcast.Worker.Jobs
                             string content = SummaryService.BuildContent(result.Text, transcript.StartMs);
 
                             await summaryService.SaveSuccessAsync(
-                                id, content, result.Model, SummaryPrompt.Version, ct);
+                                id, content, result, SummaryPrompt.Version, ct);
                             logger.LogInformation("集數 {Id} 摘要完成", id);
 
                             SummaryNotificationDto? notification = await summaryService.GetNotificationAsync(id, ct);

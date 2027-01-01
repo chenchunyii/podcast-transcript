@@ -36,8 +36,8 @@ namespace Podcast.Services.Responses
 
     internal class GeminiUsage
     {
-        public int TotalInputTokens { get; set; }
-        public int TotalOutputTokens { get; set; }
-        public int TotalThoughtTokens { get; set; }
+        public int? TotalInputTokens { get; set; }
+        public int? TotalOutputTokens { get; set; }
+        public int? TotalThoughtTokens { get; set; }
     }
 }
