@@ -2,6 +2,7 @@
 # 排除本機的 bin / obj：裡面有 5420 的絕對路徑，帶進容器會干擾還原與建置。
 *
 !src/Podcast.Data/
+!src/Podcast.Services/
 !src/Podcast.Worker/
 **/bin
 **/obj
