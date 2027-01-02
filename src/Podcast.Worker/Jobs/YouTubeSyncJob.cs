@@ -16,7 +16,7 @@ namespace Podcast.Worker.Jobs
         /// 沒有權限就看不到內容、也抓不到字幕的 availability。用黑名單：
         /// 一般影片目前沒有值，但 yt-dlp 之後若改填 public，白名單會把所有影片默默跳過。
         /// </summary>
-        private static readonly HashSet<string> SkippedAvailability = ["subscriber_only", "premium_only", "needs_auth"];
+        internal static readonly HashSet<string> SkippedAvailability = ["subscriber_only", "premium_only", "needs_auth"];
 
         protected override async Task ExecuteAsync(CancellationToken ct)
         {

@@ -36,7 +36,9 @@ namespace Podcast.Worker.Jobs
         /// </summary>
         private List<RssItem>? lastItems;
 
-        private sealed record RssItem(string Guid, string Title, string? AudioUrl, int? DurationSec);
+        /// <param name="PubDate">RSS 上架時間；Backfill 用來篩選年份，不寫入 pub_date（那欄存 YouTube 上架時間）。</param>
+        internal sealed record RssItem(
+            string Guid, string Title, string? AudioUrl, int? DurationSec, DateTimeOffset? PubDate);
 
         protected override async Task ExecuteAsync(CancellationToken ct)
         {
@@ -85,27 +87,41 @@ namespace Podcast.Worker.Jobs
             XDocument doc = await XDocument.LoadAsync(stream, LoadOptions.None, ct);
 
             List<RssItem> items = [];
-            foreach (XElement item in doc.Descendants("item").Take(TakeLatest))
+            foreach (XElement element in doc.Descendants("item").Take(TakeLatest))
             {
-                string? guid = item.Element("guid")?.Value.Trim();
-                string? title = item.Element("title")?.Value;
-                if (string.IsNullOrEmpty(guid) || string.IsNullOrWhiteSpace(title))
+                RssItem? item = TryParseItem(element);
+                if (item is null)
                 {
                     logger.LogWarning("RSS item 缺少 guid 或 title，略過");
                     continue;
                 }
 
-                string? audioUrl = item.Element("enclosure")?.Attribute("url")?.Value;
-                int? duration = int.TryParse(item.Element(Itunes + "duration")?.Value, NumberStyles.None,
-                    CultureInfo.InvariantCulture, out int sec) ? sec : null;
-
-                items.Add(new RssItem(guid, title.Trim(), audioUrl, duration));
+                items.Add(item);
             }
 
             // 解析成功才一起更新：中途失敗的話，下一輪仍會重抓完整 feed
             lastETag = resp.Headers.ETag;
             lastItems = items;
             return items;
+        }
+
+        /// <summary>解析一筆 RSS item；缺少 guid 或 title 時回傳 null。</summary>
+        internal static RssItem? TryParseItem(XElement item)
+        {
+            string? guid = item.Element("guid")?.Value.Trim();
+            string? title = item.Element("title")?.Value;
+            if (string.IsNullOrEmpty(guid) || string.IsNullOrWhiteSpace(title))
+            {
+                return null;
+            }
+
+            string? audioUrl = item.Element("enclosure")?.Attribute("url")?.Value;
+            int? duration = int.TryParse(item.Element(Itunes + "duration")?.Value, NumberStyles.None,
+                CultureInfo.InvariantCulture, out int sec) ? sec : null;
+            DateTimeOffset? pubDate = DateTimeOffset.TryParse(item.Element("pubDate")?.Value,
+                CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTimeOffset date) ? date : null;
+
+            return new RssItem(guid, title.Trim(), audioUrl, duration, pubDate);
         }
 
         /// <summary>
@@ -173,14 +189,14 @@ namespace Podcast.Worker.Jobs
         }
 
         /// <summary>Trim + NFKC（全形轉半形等）+ 連續空白壓成一個。</summary>
-        private static string NormalizeTitle(string title)
+        internal static string NormalizeTitle(string title)
         {
             string normalized = title.Trim().Normalize(NormalizationForm.FormKC);
             return WhitespaceRegex().Replace(normalized, " ");
         }
 
         /// <summary>只認標題開頭的「EP數字.」，避免把「大題解剖 EP2」這類子系列解析成集數。</summary>
-        private static int? ParseEpisodeNumber(string title)
+        internal static int? ParseEpisodeNumber(string title)
         {
             Match m = EpisodeNumberRegex().Match(title);
             return m.Success && int.TryParse(m.Groups[1].Value, CultureInfo.InvariantCulture, out int n) ? n : null;
