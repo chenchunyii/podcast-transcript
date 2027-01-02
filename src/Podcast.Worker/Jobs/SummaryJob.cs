@@ -61,10 +61,11 @@ namespace Podcast.Worker.Jobs
                                 continue;
                             }
 
-                            // 依序送出，訊息順序才不會亂
-                            foreach (string message in SummaryMessageFormatter.Format(notification))
+                            // 依序送出，訊息順序才不會亂；只有第一則會響鈴
+                            List<string> messages = SummaryMessageFormatter.Format(notification);
+                            for (int i = 0; i < messages.Count; i++)
                             {
-                                await telegramNotifier.SendAsync(message, ct);
+                                await telegramNotifier.SendHtmlAsync(messages[i], silent: i > 0, ct);
                             }
                         }
                         catch (SummaryContentException ex)

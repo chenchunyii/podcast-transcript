@@ -4,6 +4,7 @@ namespace Podcast.Services.Dtos
     public class SummaryNotificationDto
     {
         public required string Title { get; set; }
+        public required int? EpisodeNumber { get; set; }
         public required int? OffsetMs { get; set; }
         public required StoredSummaryDto Summary { get; set; }
     }

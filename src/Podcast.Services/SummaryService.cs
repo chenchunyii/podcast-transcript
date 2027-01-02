@@ -208,7 +208,7 @@ namespace Podcast.Services
                 where s.EpisodeId == episodeId
                     && s.SummaryStatus == SummaryStatus.Success
                     && s.Content != null
-                select new { e.Title, e.OffsetMs, s.Content })
+                select new { e.Title, e.EpisodeNumber, e.OffsetMs, s.Content })
                 .SingleOrDefaultAsync(ct);
 
             if (row is null)
@@ -223,6 +223,7 @@ namespace Podcast.Services
             return new SummaryNotificationDto
             {
                 Title = row.Title,
+                EpisodeNumber = row.EpisodeNumber,
                 OffsetMs = row.OffsetMs,
                 Summary = summary
             };
