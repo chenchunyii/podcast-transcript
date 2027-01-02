@@ -48,7 +48,7 @@ namespace Podcast.Data.Migrations
                         .HasColumnType("int")
                         .HasColumnName("episode_number");
 
-                    b.Property<int>("OffsetMs")
+                    b.Property<int?>("OffsetMs")
                         .HasColumnType("int")
                         .HasColumnName("offset_ms");
 

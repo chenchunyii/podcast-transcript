@@ -9,6 +9,8 @@ const SEGMENT_MS = 3000
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 // 偶爾模擬「RSS 還沒到」：沒有音檔，也沒有長度。#45 沒音檔、#42 沒逐字稿、#35 兩者都沒有
+// #44、#33 等模擬「時間尚未校正」：有音檔和逐字稿，但不能跳播
+const hasOffset = (id: number) => id % 11 !== 0
 const hasAudio = (id: number) => id % 5 !== 0
 
 function summary(id: number): EpisodeSummary {
@@ -69,7 +71,7 @@ export async function mockEpisode(id: number): Promise<EpisodeDetail> {
     ...summary(id),
     durationSec: hasAudio(id) ? MOCK_AUDIO_SEC : null,
     audioUrl: hasAudio(id) ? silentWavUrl() : null,
-    offsetMs: 0,
+    offsetMs: hasOffset(id) ? 0 : null,
     segments: Array.from({ length: count }, (_, i) => ({
       id: i + 1,
       startMs: i * SEGMENT_MS,

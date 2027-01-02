@@ -24,6 +24,7 @@ namespace Podcast.Worker.Jobs
 
         /// <summary>對應 subtitle_error 的欄位長度。</summary>
         private const int MaxErrorLength = 1000;
+        private const int YouTubeOffsetMs = 41_000;
 
         /// <summary>上架超過這個時間仍沒有字幕，就改用轉錄。</summary>
         private static readonly TimeSpan SubtitleWaitLimit = TimeSpan.FromDays(3);
@@ -103,7 +104,8 @@ namespace Podcast.Worker.Jobs
                 return;
             }
 
-            bool written = await writer.ReplaceAsync(episode.Id, lines, Source.YouTube, model: null, ct);
+            bool written = await writer.ReplaceAsync(
+                episode.Id, lines, Source.YouTube, model: null, offsetMs: YouTubeOffsetMs, ct);
             if (written)
             {
                 logger.LogInformation("集數 {Id}（{YoutubeId}）寫入 {Count} 段逐字稿",

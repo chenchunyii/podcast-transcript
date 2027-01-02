@@ -5,7 +5,7 @@ import { formatClock } from '../lib/time'
 interface Props {
   segments: Segment[]
   activeIndex: number
-  /** 沒有音檔時不傳，時間戳只顯示、不能點 */
+  /** 沒有音檔或時間尚未校正時不傳，時間戳只顯示、不能點 */
   onSeek?: (segment: Segment) => void
 }
 

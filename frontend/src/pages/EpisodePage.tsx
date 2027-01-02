@@ -29,9 +29,12 @@ function NotFound() {
   )
 }
 
-/** 音檔和逐字稿各自獨立到位，組合起來有四種狀況；兩者都有時不需要提示，回傳 null */
-function pendingNotice(hasAudio: boolean, hasTranscript: boolean): string | null {
-  if (hasAudio && hasTranscript) return null
+/**
+ * 音檔和逐字稿各自獨立到位，組合起來有四種狀況。
+ * 兩者都有時，只有時間還沒校正才需要提示，其餘回傳 null。
+ */
+function pendingNotice(hasAudio: boolean, hasTranscript: boolean, hasOffset: boolean): string | null {
+  if (hasAudio && hasTranscript) return hasOffset ? null : '逐字稿時間尚未校正，暫時不能點擊跳播'
   if (hasTranscript) return '音檔尚未上架'
   if (hasAudio) return '逐字稿處理中'
   return '處理中'
@@ -44,7 +47,9 @@ function pendingNotice(hasAudio: boolean, hasTranscript: boolean): string | null
 function EpisodeView({ episode }: { episode: EpisodeDetail }) {
   const audioRef = useRef<HTMLAudioElement>(null)
   const { segments, offsetMs, audioUrl, hasTranscript } = episode
-  const notice = pendingNotice(audioUrl != null, hasTranscript)
+  const notice = pendingNotice(audioUrl != null, hasTranscript, offsetMs !== null)
+  // 有音檔、而且時間已校正，才能從逐字稿跳播
+  const canSeek = audioUrl != null && offsetMs !== null
   const activeIndex = useActiveSegment(audioRef, segments, offsetMs)
 
   useEffect(() => {
@@ -57,7 +62,7 @@ function EpisodeView({ episode }: { episode: EpisodeDetail }) {
   const seek = useCallback(
     (seg: Segment) => {
       const audio = audioRef.current
-      if (!audio) return
+      if (!audio || offsetMs === null) return
       // 音檔時間 = 字幕時間 + offset
       audio.currentTime = (seg.startMs + offsetMs) / 1000
       // play() 回傳 Promise；瀏覽器擋自動播放等情況會 reject，忽略即可（使用者可自己按播放）
@@ -79,8 +84,8 @@ function EpisodeView({ episode }: { episode: EpisodeDetail }) {
         {notice && <p className="notice">{notice}</p>}
       </header>
       {hasTranscript && (
-        // 沒有音檔就不給 onSeek，時間戳會變成純文字，不會出現按了沒反應的按鈕
-        <Transcript segments={segments} activeIndex={activeIndex} onSeek={audioUrl != null ? seek : undefined} />
+        // 不能跳播就不給 onSeek，時間戳會變成純文字，不會出現按了沒反應的按鈕
+        <Transcript segments={segments} activeIndex={activeIndex} onSeek={canSeek ? seek : undefined} />
       )}
     </article>
   )

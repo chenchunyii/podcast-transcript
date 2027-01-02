@@ -23,15 +23,15 @@ namespace Podcast.Worker.Notifications
         private static List<string> BuildEpisodeBlocks(SummaryNotificationDto notification)
         {
             StoredSummaryDto summary = notification.Summary;
-            string Time(int startMs) => FormatTime(startMs, notification.OffsetMs);
+            string TimeLabel(int startMs) => FormatTimeLabel(startMs, notification.OffsetMs);
 
             return
             [
                 notification.Title + BlockSeparator + summary.Overview,
                 .. BuildSection("重點", summary.KeyPoints,
-                    k => $"[{Time(k.StartMs)}] {k.Title}\n{k.Detail}"),
+                    k => $"{TimeLabel(k.StartMs)}{k.Title}\n{k.Detail}"),
                 .. BuildSection("主持人觀點", summary.HostViews,
-                    h => $"[{Time(h.StartMs)}] {h.View}\n理由：{h.Reason}")
+                    h => $"{TimeLabel(h.StartMs)}{h.View}\n理由：{h.Reason}")
             ];
         }
 
@@ -39,14 +39,14 @@ namespace Podcast.Worker.Notifications
         private static List<string> BuildReviewBlocks(SummaryNotificationDto notification)
         {
             StoredSummaryDto summary = notification.Summary;
-            string Time(int startMs) => FormatTime(startMs, notification.OffsetMs);
+            string TimeLabel(int startMs) => FormatTimeLabel(startMs, notification.OffsetMs);
 
             List<string> blocks =
             [
                 .. BuildSection("AI 評論", summary.Commentary,
-                    c => $"[{Time(c.StartMs)}] {c.Point}"),
+                    c => $"{TimeLabel(c.StartMs)}{c.Point}"),
                 .. BuildSection("待查證", summary.ToVerify,
-                    v => $"[{Time(v.StartMs)}] {v.Claim}\n原因：{v.Reason}")
+                    v => $"{TimeLabel(v.StartMs)}{v.Claim}\n原因：{v.Reason}")
             ];
 
             // 標題併進第一個區塊，才不會單獨成為一則；沒有任何項目時也不會只送標題
@@ -101,8 +101,14 @@ namespace Podcast.Worker.Notifications
             return messages;
         }
 
-        /// <summary>字幕時間轉成音檔時間。offset 可能是負的，結果小於 0 時當成 0。</summary>
-        private static string FormatTime(int startMs, int offsetMs) =>
-            TimeSpan.FromMilliseconds(Math.Max(0, startMs + offsetMs)).ToString(@"hh\:mm\:ss");
+        /// <summary>
+        /// 字幕時間轉成音檔時間的標籤，例如「[00:12:34] 」（含結尾空格）。
+        /// offset 為 null（尚未校正）時算不出音檔時間，回傳空字串，不顯示錯的時間。
+        /// offset 可能是負的，結果小於 0 時當成 0。
+        /// </summary>
+        private static string FormatTimeLabel(int startMs, int? offsetMs) =>
+            offsetMs is int offset
+                ? $"[{TimeSpan.FromMilliseconds(Math.Max(0, startMs + offset)):hh\\:mm\\:ss}] "
+                : "";
     }
 }
