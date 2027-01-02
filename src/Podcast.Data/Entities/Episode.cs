@@ -25,6 +25,7 @@ namespace Podcast.Data.Entities
         public SubtitleStatus SubtitleStatus { get; set; }
         public DateTime PubDate { get; set; }
         public DateTime? SubtitleUpdatedAt { get; set; }
+        /// <summary>音檔時間 − 字幕時間（毫秒）。null：尚未校正；0：確認沒有偏移。</summary>
         public int? OffsetMs { get; set; }
         public int? DurationSec { get; set; }
         public DateTime CreatedAt { get; set; }
