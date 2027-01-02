@@ -7,6 +7,8 @@ namespace Podcast.Worker.YtDlp
     {
         public record VideoListItem(string Id, string Title, string? Availability);
         public record VideoDetail(string Id, string LiveStatus, DateTime? PubDateUtc);
+        public record SubtitleDownload(DateTime? PubDateUtc, string? SubtitlePath);
+
         private const string SubtitleLang = "zh-TW";
 
         private readonly string _exe = "yt-dlp";
@@ -16,12 +18,15 @@ namespace Podcast.Worker.YtDlp
 
         // 只讀播放清單頁：快，一次請求。flat-playlist 拿不到 live_status 與時間，所以只取 id、availability 和標題。
         // availability 在會員限定影片是 subscriber_only，一般影片沒有值（null）
-        public async Task<IReadOnlyList<VideoListItem>> ListVideosAsync(string url, int count, CancellationToken ct)
+        /// <param name="count">只取最新幾支；null 表示取完整清單（Backfill 用）。</param>
+        public async Task<IReadOnlyList<VideoListItem>> ListVideosAsync(string url, int? count, CancellationToken ct)
         {
+            string[] limitArgs = count is int n ? ["--playlist-end", n.ToString()] : [];
+
             string output = await RunAsync(
                 [
                     "--flat-playlist",
-                    "--playlist-end", count.ToString(),
+                    .. limitArgs,
                     "--print", "%(id)s\t%(availability)s\t%(title)s",
                     // YouTube 可能依地區回傳翻譯過的標題；RssSyncJob 要用標題比對，所以固定取 zh-TW 原標題
                     "--extractor-args", "youtube:lang=zh-TW",
@@ -71,19 +76,23 @@ namespace Podcast.Worker.YtDlp
                 throw new FormatException($"yt-dlp 影片資訊格式不符：{line}");
             }
 
-            // 預定中的直播沒有時間欄位，yt-dlp 會印 NA → 轉成 null
-            DateTime? pubDateUtc = long.TryParse(parts[2], out long unixSeconds)
+            return new VideoDetail(parts[0], parts[1], ParseUnixTime(parts[2]));
+        }
+
+        // 沒有時間欄位時（例如預定中的直播）yt-dlp 會印 NA → 轉成 null
+        private static DateTime? ParseUnixTime(string value)
+        {
+            return long.TryParse(value, out long unixSeconds)
                 ? DateTimeOffset.FromUnixTimeSeconds(unixSeconds).UtcDateTime
                 : null;
-
-            return new VideoDetail(parts[0], parts[1], pubDateUtc);
         }
 
         // yt-dlp 沒有專屬的 exit code，只能比對錯誤訊息；yt-dlp 改了文字的話，會退回當成一般錯誤
         private static bool IsBlocked(string error)
         {
             return error.Contains("HTTP Error 429", StringComparison.OrdinalIgnoreCase)
-                || error.Contains("Sign in to confirm you", StringComparison.OrdinalIgnoreCase);
+                || error.Contains("Sign in to confirm you", StringComparison.OrdinalIgnoreCase)
+                || error.Contains("確認你不是機器人", StringComparison.Ordinal);
         }
 
         private static string[] SplitLines(string output)
@@ -109,6 +118,36 @@ namespace Podcast.Worker.YtDlp
                     "--", $"https://www.youtube.com/watch?v={videoId}"
                 ], ct);
 
+            return FindSubtitleFile(videoId, dir);
+        }
+
+        /// <summary>
+        /// 一次請求同時取得上架時間並下載 zh-TW 字幕，供 Backfill 使用，減少對 YouTube 的請求數。
+        /// dir 的規則與 <see cref="DownloadSubtitleAsync"/> 相同：由呼叫端建立與刪除，且必須是空的。
+        /// </summary>
+        public async Task<SubtitleDownload> DownloadSubtitleWithDateAsync(string videoId, string dir, CancellationToken ct)
+        {
+            string output = await RunAsync(
+                [
+                    "--skip-download", "--no-playlist",
+                    "--no-simulate",
+                    "--print", "%(release_timestamp,timestamp)s",
+                    "--write-subs",
+                    "--sub-langs", SubtitleLang,
+                    "--sub-format", "json3",
+                    "--socket-timeout", "30",
+                    "-P", dir, "-o", "%(id)s.%(ext)s",
+                    "--", $"https://www.youtube.com/watch?v={videoId}"
+                ], ct);
+
+            string line = SplitLines(output).FirstOrDefault()
+                ?? throw new FormatException($"yt-dlp 沒有輸出上架時間：{videoId}");
+
+            return new SubtitleDownload(ParseUnixTime(line), FindSubtitleFile(videoId, dir));
+        }
+
+        private static string? FindSubtitleFile(string videoId, string dir)
+        {
             // 沒有字幕時 yt-dlp 的 exit code 仍是 0，只是不產生檔案，所以用檔案是否存在判斷
             string path = Path.Combine(dir, $"{videoId}.{SubtitleLang}.json3");
             if (File.Exists(path))
