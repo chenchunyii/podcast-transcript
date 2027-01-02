@@ -82,7 +82,7 @@
 | 欄位 | 型別 | 說明 |
 |---|---|---|
 | `audioUrl` | string \| null | 直接給 `<audio src>`，從 SoundOn CDN 串流。`null` 表示音檔尚未上架 |
-| `offsetMs` | int | 音檔時間 − 字幕時間，可能為負數。跳播：`audio.currentTime = (startMs + offsetMs) / 1000`；高亮：以 `currentTime * 1000 - offsetMs` 比對 `startMs` / `endMs` |
+| `offsetMs` | int \| null | 音檔時間 − 字幕時間，可能為負數。`null` 表示尚未校正，此時不提供跳播與高亮；`0` 是確認沒有偏移。跳播：`audio.currentTime = (startMs + offsetMs) / 1000`；高亮：以 `currentTime * 1000 - offsetMs` 比對 `startMs` / `endMs` |
 | `segments` | array | 依 `startMs` 由小到大。沒有逐字稿時為 `[]`（不是 `null`） |
 | `segments[].id` | int | 前端當 React key；之後可做段落錨點 |
 | `segments[].startMs` / `endMs` | int | 毫秒 |

@@ -11,18 +11,20 @@ import { findActiveSegment } from '../lib/findActiveSegment'
  *   這裡只在「段落 index 改變」時才 setState（React 對相同值會跳過 render），
  *   平均好幾秒才 render 一次，省 CPU 也省電。
  * - 不用 requestAnimationFrame 輪詢：rAF 每秒 60 次，高亮會更即時，但對逐字稿來說 250ms 的誤差感覺不出來，不值得多耗電。
+ * - offsetMs 為 null（尚未校正）時不監聽，固定回傳 -1：對不準的高亮比沒有高亮更誤導人。
  * - 除了 timeupdate，也聽 seeked：暫停狀態下拖動進度條時 timeupdate 不一定會觸發。
  */
 export function useActiveSegment(
   audioRef: RefObject<HTMLAudioElement | null>,
   segments: Segment[],
-  offsetMs: number,
+  offsetMs: number | null,
 ): number {
   const [active, setActive] = useState(-1)
 
   useEffect(() => {
     const audio = audioRef.current
-    if (!audio) return
+    // 一定要擋 null：JavaScript 的減法會把 null 當成 0，不報錯但高亮位置是錯的
+    if (!audio || offsetMs === null) return
     const update = () => {
       // 字幕時間 = 音檔時間 - offset（跳播時則是反過來加上 offset）
       const t = audio.currentTime * 1000 - offsetMs

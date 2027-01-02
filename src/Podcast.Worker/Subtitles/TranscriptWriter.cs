@@ -11,16 +11,17 @@ namespace Podcast.Worker.Subtitles
     /// </summary>
     public class TranscriptWriter(IDbContextFactory<PodcastDbContext> dbFactory, TimeProvider timeProvider)
     {
-        /// <summary>RSS 音檔開頭比 YouTube 影片多一段約 41 秒的節目介紹。</summary>
-        private const int YouTubeOffsetMs = 41_000;
-
         /// <summary>
         /// 以 lines 取代該集所有 segments，並把狀態改為 Fetched。全部成功或全部不變。
         /// </summary>
         /// <param name="model">轉錄模型；YouTube 字幕為 null。</param>
+        /// <param name="offsetMs">
+        /// 音檔時間 − 字幕時間；null 表示尚未校正。只在逐字稿來源改變時才會寫入。
+        /// </param>
         /// <returns>true：已寫入。false：該集有手動修正過的段落，沒有做任何變更。</returns>
         public async Task<bool> ReplaceAsync(
-            long episodeId, IReadOnlyList<SubtitleLine> lines, Source source, string? model, CancellationToken ct)
+            long episodeId, IReadOnlyList<SubtitleLine> lines, Source source, string? model, int? offsetMs,
+            CancellationToken ct)
         {
             // Fetched 的集數一定要有逐字稿和來源，在動到資料庫之前就擋下來
             if (lines.Count == 0)
@@ -52,11 +53,10 @@ namespace Podcast.Worker.Subtitles
             }
 
             Episode episode = await db.Episodes.SingleAsync(e => e.Id == episodeId, ct);
-            // 只在來源改變時設定 offset：少數集數剪輯不同，需要人工調整 offset_ms，重抓字幕時不能蓋掉。
-            // 轉錄用的就是 RSS 音檔，時間軸相同，所以是 0
+            // 只在來源改變時設定 offset：少數集數剪輯不同，需要人工調整 offset_ms，重抓字幕時不能蓋掉
             if (episode.TranscriptSource != source)
             {
-                episode.OffsetMs = source == Source.YouTube ? YouTubeOffsetMs : 0;
+                episode.OffsetMs = offsetMs;
             }
             episode.TranscriptSource = source;
             episode.TranscriptModel = model;

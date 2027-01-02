@@ -25,7 +25,7 @@ namespace Podcast.Data.Entities
         public SubtitleStatus SubtitleStatus { get; set; }
         public DateTime PubDate { get; set; }
         public DateTime? SubtitleUpdatedAt { get; set; }
-        public int OffsetMs { get; set; }
+        public int? OffsetMs { get; set; }
         public int? DurationSec { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }

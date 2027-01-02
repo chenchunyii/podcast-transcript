@@ -8,7 +8,7 @@ namespace Podcast.Services
         public DateTime PubDate { get; set; }
         public int? DurationSec { get; set; }
         public string? AudioUrl { get; set; }
-        public int OffsetMs { get; set; }
+        public int? OffsetMs { get; set; }
         public bool HasTranscript { get; set; }
         public IReadOnlyList<SegmentDto> Segments { get; set; } = [];
     }

@@ -23,8 +23,8 @@ export interface Segment {
 export interface EpisodeDetail extends EpisodeSummary {
   /** null 表示音檔尚未上架 */
   audioUrl: string | null
-  /** 字幕與音檔的時間差（毫秒），跳播與高亮時都要算進去 */
-  offsetMs: number
+  /** 音檔時間 − 字幕時間（毫秒），跳播與高亮時都要算進去。null 表示尚未校正，不能跳播與高亮；0 是確認沒有偏移 */
+  offsetMs: number | null
   /** 依 startMs 由小到大排序 */
   segments: Segment[]
 }
